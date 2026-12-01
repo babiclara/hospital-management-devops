@@ -491,3 +491,46 @@ another developer who has forgotten everything. And for this project
 specifically, the pipeline is evidence. Anyone marking this can look at the runs
 and see which changes passed, instead of taking my word for it.
 
+### 4.5 Versioning strategy
+
+The project uses **semantic versioning**, written `MAJOR.MINOR.PATCH`.
+
+| Part | Goes up when | Example here |
+|---|---|---|
+| MAJOR | A change breaks something that already worked | Removing the CSV export, or changing a role's permissions so an existing user loses access |
+| MINOR | A feature is added and nothing existing breaks | Adding medical records, adding the CSV export |
+| PATCH | A defect is fixed and no behaviour is added | Fixing the double booking check so it also catches an edited appointment |
+
+The version lives in one place, the `<version>` element in `pom.xml`. Nothing
+else stores it, so there is no chance of two files disagreeing.
+
+**During development** the version is `0.1.0-SNAPSHOT`. The leading zero says
+the application is not finished, which under semantic versioning means I am
+allowed to change things without calling it a breaking change. The `-SNAPSHOT`
+suffix marks a build that is still moving. Two builds of the same snapshot
+version are not necessarily the same code, which is exactly why a snapshot
+should never be treated as a release.
+
+**At release** I drop the suffix, so `0.1.0-SNAPSHOT` becomes `0.1.0`, and tag
+the commit `v0.1.0` in Git. The tag is what makes a version findable later. A
+version number with no tag is just a string in a file. The application reaches
+`1.0.0` when every requirement in section 1.2 marked Must is built and tested.
+
+**Container images** are tagged three ways, because the three tags answer
+different questions:
+
+| Tag | Example | Answers |
+|---|---|---|
+| Version | `0.1.0` | Which release is this |
+| Commit SHA | `cac6d7d` | Exactly which code is in it |
+| `latest` | `latest` | What is newest on `main` |
+
+The commit SHA tag is the one that matters when something goes wrong in a
+running environment. A version tag can be rebuilt and re-pushed by mistake, but
+a SHA points at one commit and cannot drift. If an image is misbehaving I can go
+from the running container back to the exact line of code.
+
+Nothing bumps the version automatically. I change it by hand in `pom.xml` when I
+release. For a project this size an automated release tool would be more
+machinery than the problem deserves, and it would be one more thing to explain
+at the defence that is not actually mine.
