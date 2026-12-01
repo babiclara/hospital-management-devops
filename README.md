@@ -395,3 +395,99 @@ T-01 and T-02 were built before the board existed, as explained at the end of
 section 2.7, and their cards are in Done with a comment on each issue recording
 what was actually delivered. T-21 is in In Progress, because this section is the
 first part of it. Everything else is in Todo.
+
+---
+
+## 4. Continuous integration
+
+### 4.1 Why this project needs it
+
+The obvious answer is that the task asks for it. The more useful answer is that
+this particular application has two rules that are easy to break without
+noticing, and manual testing would not catch either of them reliably.
+
+The first is the double booking rule. A doctor must never hold two appointments
+at the same moment. I enforce it in two places, once in `AppointmentService` so
+the receptionist gets a readable message, and once with a unique index in the
+database so two simultaneous bookings cannot both succeed. Those two can drift
+apart. If I change the service and forget the index, or change the index and
+forget the service, the application still starts, still looks right, and still
+books appointments. It only fails under a race condition I would never hit by
+clicking around. An integration test that runs on every push does catch it.
+
+The second is the access rules. Three roles, each allowed a different part of
+the application. Checking that by hand means signing in as three users and
+trying every page, which takes a few minutes and which I would stop doing
+properly after the third or fourth time. The pipeline does it on every change
+and never gets bored.
+
+There is also the database. The schema is built by Flyway migrations, and a
+migration that is wrong fails at startup rather than when it is written. Without
+a pipeline I would find that out when I next ran the application, which might be
+an hour after I made the mistake.
+
+### 4.2 What it does for the workflow
+
+Before the pipeline existed I had to remember to run the tests. That sounds
+manageable until you are halfway through something and only meant to change one
+line.
+
+Now every push runs the build on its own, and the result is attached to the pull
+request as a tick or a cross. I do not decide whether to test. I find out.
+
+The important part is that the check is required. `main` is protected, so a pull
+request whose build failed cannot be merged at all, by me or anyone else. That
+is the difference between a pipeline that reports and a pipeline that enforces.
+A pipeline you can ignore gets ignored the first time you are in a hurry.
+
+Feedback takes about three minutes, which is short enough that I stay on the
+same problem while waiting instead of starting something else and losing the
+thread.
+
+### 4.3 How it reduces errors
+
+The tests run against a real PostgreSQL 17 database in a container, not an
+in-memory substitute. That matters more than it sounds. The unique index that
+stops double booking is a partial index, which is a PostgreSQL feature. An
+in-memory database would quietly skip it, every test would pass, and the single
+most important constraint in the schema would never be exercised.
+
+The pipeline also builds from a clean checkout. If I forget to commit a file,
+the build fails even though it works on my machine, because the runner only has
+what is actually in the repository.
+
+Every run keeps the test reports, the coverage report and the packaged jar for
+thirty days. When something breaks I can compare against the run before it
+instead of guessing what changed.
+
+I should be honest about one limitation. My runner is self hosted, and it runs
+on the same laptop I write the code on. It uses a clean checkout and installs
+its own JDK, so it catches missing files and bad dependencies, but it cannot
+prove the application works on a different machine. Nothing in this pipeline
+would catch something that only works because of how my Mac is set up. The
+container image in section 5 is what closes that gap, because the image carries
+its own runtime and runs the same way anywhere.
+
+### 4.4 What it does for collaboration
+
+I am working alone, so I would rather describe what continuous integration gives
+a team than pretend I am experiencing it.
+
+It gives everyone the same definition of working. Without it, "it works" means
+"it worked on the machine of whoever said that", and the first time two people
+disagree there is no way to settle it. With a pipeline, working means the build
+is green, and that is the same statement for everybody.
+
+It makes review possible. A reviewer looking at a pull request can see the tests
+passed before reading a line, so the review is about whether the change is a
+good idea rather than whether it runs.
+
+It stops integration being an event. If everyone merges small changes daily and
+the pipeline checks each one, conflicts stay small. Teams that integrate rarely
+end up with an integration phase, which is where schedules disappear.
+
+Even alone it is not wasted. My future self in three weeks is effectively
+another developer who has forgotten everything. And for this project
+specifically, the pipeline is evidence. Anyone marking this can look at the runs
+and see which changes passed, instead of taking my word for it.
+
