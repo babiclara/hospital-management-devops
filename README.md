@@ -534,3 +534,160 @@ Nothing bumps the version automatically. I change it by hand in `pom.xml` when I
 release. For a project this size an automated release tool would be more
 machinery than the problem deserves, and it would be one more thing to explain
 at the defence that is not actually mine.
+
+---
+
+## 5. Continuous delivery
+
+### 5.1 What gets delivered
+
+Continuous integration tells me the code works. It does not put the application
+anywhere. Continuous delivery takes the output of a passing build and turns it
+into something that can actually be run, then makes it available.
+
+Three things come out of every merge to `main`:
+
+| Artifact | Where it goes | Why it is kept |
+|---|---|---|
+| Container image | GitHub Container Registry | The application itself, ready to run |
+| Test and coverage reports | Workflow artifacts, 30 days | Evidence the build was entitled to publish |
+| Build and deployment logs | Workflow artifacts, 30 days | What actually happened, when something did not work |
+
+The jar is also kept, though it matters less now that the image exists. The jar
+needs a machine with the right Java version on it. The image does not.
+
+### 5.2 The container image
+
+The image is built in two stages. The first stage has a full JDK and Maven and
+builds the jar. The second stage starts from a JRE, copies the jar across, and
+throws the build tooling away. The result is 562 MB rather than close to a
+gigabyte, and the running image has no compiler in it, which is one less thing
+an attacker could use.
+
+Three details in the Dockerfile are deliberate:
+
+**Dependencies are downloaded before the source is copied.** Docker caches each
+layer, so when I change a Java file but not `pom.xml`, the rebuild skips the
+dependency download entirely. Copying everything at once would re-download the
+world on every build.
+
+**The application does not run as root.** The image creates a `hospital` user
+and switches to it. If someone found a way to execute code through the
+application, they would land as an unprivileged user rather than as root inside
+the container.
+
+**The image has a healthcheck.** It asks `/actuator/health/liveness` every
+fifteen seconds. This is why that endpoint is public in `SecurityConfig`, since
+a healthcheck that gets redirected to a login page would report failure forever.
+
+### 5.3 Tagging
+
+Every image is pushed under three tags.
+
+| Tag | Example | Answers |
+|---|---|---|
+| Version | `0.1.0-SNAPSHOT` | Which release this is |
+| Commit SHA | `sha-56694f2` | Exactly which code is inside |
+| `latest` | `latest` | What is newest on `main` |
+
+The SHA tag is the one that matters when something is wrong in a running
+environment. `latest` moves, and a version tag can be rebuilt and overwritten by
+accident, but a SHA tag points at one commit and always will. Finding out which
+code a misbehaving container is running should not involve guesswork.
+
+### 5.4 The pipeline
+
+The delivery workflow runs on a push to `main`, which because of branch
+protection only happens through a merged pull request. In order:
+
+1. Check out the source
+2. Install JDK 25
+3. Run the full build, including the integration tests, and capture the output to `build.log`
+4. Read the version from `pom.xml`
+5. Sign in to GHCR using the token GitHub issues to the workflow
+6. Build the image and push all three tags
+7. Pull the image that was just published, start it with Postgres, and wait for the healthcheck
+8. Upload the reports, the logs and the jar
+
+Step 3 comes before step 6 on purpose. Nothing is published unless the tests
+pass, which is one of the conditions in the task.
+
+Step 7 is the part I would not want to leave out. Publishing an image only
+proves it was built. Starting the published image and waiting for it to report
+healthy proves it runs. A build can succeed and still produce an image that
+dies on startup because of a missing environment variable, and without this step
+I would not find out until I tried to demonstrate it.
+
+### 5.5 Deploying to a prototype environment
+
+The task asks for the deployment to be described rather than hosted publicly.
+These are the steps, and they are the same ones the pipeline performs in step 7.
+
+**1. Sign in to the registry.** The image is private, so a machine pulling it
+needs a GitHub token with `read:packages`:
+
+```
+echo $GITHUB_TOKEN | docker login ghcr.io -u babiclara --password-stdin
+```
+
+**2. Choose the version.** Either the SHA tag for a specific build, or `latest`:
+
+```
+export APP_IMAGE=ghcr.io/babiclara/hospital-management-devops:latest
+```
+
+**3. Start it.** The compose file brings up PostgreSQL and the application
+together. The application waits for the database to report healthy before it
+starts, so the order does not have to be managed by hand:
+
+```
+docker compose up -d
+```
+
+**4. Wait for health.** Flyway runs the migrations on first start, so the first
+boot takes longer than later ones:
+
+```
+docker compose ps
+```
+
+**5. Check it.** The application is on port 8080, and the login page is the
+first thing to try.
+
+On a real environment the remaining steps would be a reverse proxy in front for
+TLS, the database password supplied as a secret rather than a default, and a
+backup of the database volume. None of those are in scope here, but leaving them
+unsaid would make the description look more finished than it is.
+
+### 5.6 Recovering from failure
+
+NFR-03 says the application recovers on its own from a container failure. The
+compose file sets `restart: unless-stopped` on both services, and I tested what
+that actually does rather than assuming.
+
+Running `docker kill` on the container does **not** bring it back. Docker treats
+an explicit kill as a deliberate stop by the operator and leaves it stopped. That
+surprised me, and it is worth knowing before demonstrating this to anyone.
+
+What the policy does cover is the application exiting on its own. I tested it by
+starting the image with an unreachable database address, which makes Spring Boot
+fail at startup and the process exit. Docker restarted the container ten times in
+ninety seconds before I stopped the test. The policy also brings containers back
+when the host or the Docker daemon restarts.
+
+So the honest statement of NFR-03 is: the application recovers automatically
+from a crash or a host restart, but not from an operator deliberately stopping
+it, which is the correct behaviour.
+
+### 5.7 Known limitations
+
+**The image is built for arm64 only**, because the runner is an Apple Silicon
+Mac and it builds natively. Running it on an x86 server would need a
+multi-architecture build. That is one flag in the pipeline, but building the
+other architecture under emulation makes the build several times slower, and for
+a project demonstrated on the machine that builds it the cost is not worth
+paying.
+
+**The database password has a default in the compose file.** It is read from
+`POSTGRES_PASSWORD` and falls back to `hospital` if nothing is set. That is fine
+for a demonstration and would not be acceptable anywhere real.
