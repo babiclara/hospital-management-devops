@@ -1,0 +1,145 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  JAVA_VERSION: '25'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deliver:
+    name: Test, publish and deliver
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@v7
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Check Docker is available
+        run: docker info > /dev/null
+
+      # Nothing is published unless the tests pass first.
+      - name: Build and test
+        run: |
+          set -o pipefail
+          ./mvnw -B --no-transfer-progress clean verify 2>&1 | tee build.log
+
+      - name: Read the project version
+        id: version
+        run: |
+          v=$(./mvnw -q -DforceStdout help:evaluate -Dexpression=project.version | tail -1)
+          echo "version=${v}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Sign in to the container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the container image
+        run: |
+          IMAGE="${REGISTRY}/${IMAGE_NAME}"
+          IMAGE=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          docker build \
+            -t "${IMAGE}:${{ steps.version.outputs.version }}" \
+            -t "${IMAGE}:sha-${{ steps.version.outputs.sha }}" \
+            -t "${IMAGE}:latest" \
+            .
+          docker push "${IMAGE}:${{ steps.version.outputs.version }}"
+          docker push "${IMAGE}:sha-${{ steps.version.outputs.sha }}"
+          docker push "${IMAGE}:latest"
+
+      - name: Check the published image starts and answers
+        run: |
+          IMAGE=$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')
+          export APP_IMAGE="${IMAGE}:sha-${{ steps.version.outputs.sha }}"
+          export APP_PORT=18080
+          export DB_PORT=15432
+          docker compose up -d
+          for i in $(seq 1 40); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' hospital-app 2>/dev/null)" = "healthy" ]; then
+              echo "the published image started and reported healthy"
+              curl -fsS "http://localhost:${APP_PORT}/login" > /dev/null
+              docker compose logs --no-color > deploy.log
+              docker compose down -v
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs --no-color > deploy.log
+          docker compose down -v
+          echo "the published image never became healthy"
+          exit 1
+
+      - name: Summarise what was delivered
+        if: always()
+        run: |
+          IMAGE=$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')
+          {
+            echo "### Published image"
+            echo ""
+            echo "- \`${IMAGE}:${{ steps.version.outputs.version }}\`"
+            echo "- \`${IMAGE}:sha-${{ steps.version.outputs.sha }}\`"
+            echo "- \`${IMAGE}:latest\`"
+            echo ""
+            echo "Pull it with:"
+            echo ""
+            echo "\`\`\`"
+            echo "docker pull ${IMAGE}:sha-${{ steps.version.outputs.sha }}"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ github.run_number }}
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+            target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload the build and deployment logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-${{ github.run_number }}
+          path: |
+            build.log
+            deploy.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload the packaged application
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hospital-management-jar-${{ github.run_number }}
+          path: target/*.jar
+          if-no-files-found: warn
+          retention-days: 30
