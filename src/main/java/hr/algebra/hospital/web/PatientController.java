@@ -1,0 +1,70 @@
+package hr.algebra.hospital.web;
+
+import hr.algebra.hospital.domain.Patient;
+import hr.algebra.hospital.service.PatientService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/patients")
+public class PatientController {
+
+    private final PatientService patients;
+
+    public PatientController(PatientService patients) {
+        this.patients = patients;
+    }
+
+    @GetMapping
+    public String list(Model model) {
+        model.addAttribute("patients",
+                patients.search("", false, PageRequest.of(0, 100)).getContent());
+        return "patients/list";
+    }
+
+    @GetMapping("/new")
+    public String newForm(Model model) {
+        model.addAttribute("patient", new Patient());
+        return "patients/form";
+    }
+
+    @PostMapping
+    public String create(@Valid @ModelAttribute("patient") Patient patient,
+                         BindingResult errors,
+                         RedirectAttributes flash) {
+        if (errors.hasErrors()) {
+            return "patients/form";
+        }
+        Patient saved = patients.save(patient);
+        flash.addFlashAttribute("flash", saved.getFullName() + " was registered.");
+        return "redirect:/patients";
+    }
+
+    @GetMapping("/{id}/edit")
+    public String editForm(@PathVariable Long id, Model model) {
+        model.addAttribute("patient", patients.get(id));
+        return "patients/form";
+    }
+
+    @PostMapping("/{id}")
+    public String update(@PathVariable Long id,
+                         @Valid @ModelAttribute("patient") Patient patient,
+                         BindingResult errors,
+                         RedirectAttributes flash) {
+        if (errors.hasErrors()) {
+            return "patients/form";
+        }
+        Patient existing = patients.get(id);
+        patient.setId(existing.getId());
+        patient.setActive(existing.isActive());
+        patient.setCreatedAt(existing.getCreatedAt());
+        Patient saved = patients.save(patient);
+        flash.addFlashAttribute("flash", saved.getFullName() + " was updated.");
+        return "redirect:/patients";
+    }
+}
