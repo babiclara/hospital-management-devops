@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Patients')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar}"></header>
+
+<main class="page">
+    <div class="page-head">
+        <h1>Patients</h1>
+        <a class="button-link" th:href="@{/patients/new}">Register patient</a>
+    </div>
+
+    <div th:if="${flash}" class="alert alert-success" role="status" th:text="${flash}"></div>
+
+    <p class="muted" th:if="${patients.isEmpty()}">No patients yet.</p>
+
+    <table th:unless="${patients.isEmpty()}" class="table">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Date of birth</th>
+            <th>Phone</th>
+            <th>City</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="p : ${patients}" th:data-patient-id="${p.id}">
+            <td th:text="${p.fullName}">name</td>
+            <td th:text="${#temporals.format(p.dateOfBirth, 'd MMM yyyy')}">dob</td>
+            <td th:text="${p.phone}">phone</td>
+            <td th:text="${p.city}">city</td>
+            <td><a th:href="@{/patients/{id}/edit(id=${p.id})}">Edit</a></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
