@@ -691,3 +691,81 @@ paying.
 **The database password has a default in the compose file.** It is read from
 `POSTGRES_PASSWORD` and falls back to `hospital` if nothing is set. That is fine
 for a demonstration and would not be acceptable anywhere real.
+
+---
+
+## 6. Choosing a test automation tool
+
+The pipeline already runs unit and integration tests, but nothing yet opens the
+application in a browser and uses it the way a receptionist would. For that I
+compared Selenium and Playwright.
+
+### 6.1 Selenium
+
+Selenium drives a real browser through WebDriver, which is a W3C standard. It
+has been the default choice for browser testing for years, works with every
+browser and most languages, and has a Java API that would sit naturally beside
+the rest of this project.
+
+What put me off is the waiting. Selenium does not know when the page is ready,
+so I have to say so myself with explicit waits. Get that wrong and the test
+fails sometimes and passes other times. A test like that is worse than no test,
+because my pipeline is a required check and a flaky failure would block a merge
+for no real reason.
+
+It also needs a driver that matches the installed browser version. When the
+browser updates and the driver does not, the build breaks for a reason that has
+nothing to do with my code.
+
+### 6.2 Playwright
+
+Playwright drives the browser through the DevTools protocol instead. It waits
+for elements by itself before clicking or typing, so most of the waiting code
+disappears and with it most of the flakiness.
+
+`npx playwright install` downloads the browsers it needs, pinned to the version
+of Playwright I am using, so there is no driver to keep in step.
+
+It records a trace of a failed test, with a screenshot at every step and the
+network traffic. That is something I can upload as a pipeline artifact and
+actually look at afterwards, rather than guessing from a stack trace.
+
+### 6.3 Comparison
+
+| | Selenium | Playwright |
+|---|---|---|
+| Waiting for elements | I write it myself | Built in |
+| Browser setup in CI | Driver must match the browser | One install command |
+| Speed | Slower | Faster |
+| Debugging a failure | Stack trace, screenshot if I add one | Trace with screenshots and network |
+| File downloads | Needs browser profile configuration | Part of the API |
+| Language for this project | Java, same as the app | TypeScript, a second toolchain |
+| Standard | W3C WebDriver | Microsoft's own protocol |
+| Age and ecosystem | Much larger | Smaller but growing |
+
+### 6.4 What I chose
+
+I chose **Playwright**.
+
+The deciding one was FR-22, the CSV export. A doctor downloads a file, and the
+test has to check what is inside it. In Playwright that is a few lines using the
+download API. In Selenium I would have to configure a download directory in the
+browser profile, then poll the file system until the file appears, which is
+exactly the kind of timing code that works on my machine and fails in the
+pipeline.
+
+Flakiness decided the rest. My pipeline is a required status check, so a test
+that fails at random does not just annoy me, it stops me merging. Playwright's
+automatic waiting removes the most common cause of that.
+
+The trace files matter too. My delivery pipeline already publishes reports and
+logs as artifacts, and a Playwright trace fits straight into that. When a test
+fails on the runner I can download the trace and see the screen at the moment it
+broke.
+
+The cost I am accepting is a second toolchain. The application is Java and
+Playwright will run on Node, so the repository will have both, and the pipeline
+will need to install Node as well as the JDK. Selenium in Java would have
+avoided that. I think it is worth it, because the problems Selenium would bring
+are the ones that waste time on every run, and one extra install step is paid
+once in the workflow file.
