@@ -1,26 +1,37 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Hospital Management</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{layout/base :: head('Home')}"></head>
 <body>
-<header class="topbar">
-    <span class="brand">Hospital Management</span>
-    <span class="spacer"></span>
-    <span class="muted" th:text="${username}">user</span>
-    <form th:action="@{/logout}" method="post" class="inline">
-        <button type="submit" class="link">Sign out</button>
-    </form>
-</header>
+<header th:replace="~{layout/base :: topbar}"></header>
 
 <main class="page">
-    <h1>Welcome</h1>
-    <p>You are signed in as <strong th:text="${username}">user</strong>.</p>
-    <p class="muted">Role: <span th:text="${roles}">[]</span></p>
+    <h1>Welcome, <span th:text="${username}">user</span></h1>
+    <p class="muted">You are signed in as <span th:text="${role}">role</span>.</p>
+
+    <div class="cards">
+        <a class="card" th:href="@{/patients}"
+           sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">
+            <h2>Patients</h2>
+            <p>Register a patient, search the register and read a patient's history.</p>
+        </a>
+
+        <a class="card" th:href="@{/appointments}"
+           sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">
+            <h2>Appointments</h2>
+            <p>Book a visit, change its status or cancel it.</p>
+        </a>
+
+        <a class="card" th:href="@{/records}" sec:authorize="hasAnyRole('DOCTOR','ADMIN')">
+            <h2>Medical records</h2>
+            <p>Write up a visit and export your own records as CSV.</p>
+        </a>
+
+        <a class="card" th:href="@{/doctors}" sec:authorize="hasRole('ADMIN')">
+            <h2>Doctors</h2>
+            <p>Add a doctor, change a specialisation or deactivate someone who has left.</p>
+        </a>
+    </div>
 </main>
 </body>
 </html>
