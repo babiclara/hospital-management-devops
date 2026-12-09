@@ -652,7 +652,29 @@ docker compose ps
 ```
 
 **5. Check it.** The application is on port 8080, and the login page is the
-first thing to try.
+first thing to try. If port 8080 or 5432 is already taken on the machine, both
+are configurable, which is how I run it next to another project on my own
+laptop:
+
+```
+APP_PORT=8081 DB_PORT=5433 docker compose up -d
+```
+
+**6. Sign in.** The seed migration creates one account per role so the access
+rules can be checked without registering anyone first. They are demo accounts
+for this project only, which is why the passwords can sit in a public
+repository:
+
+| Username | Password | Role |
+| --- | --- | --- |
+| `admin` | `admin123` | Administrator |
+| `receptionist` | `recep123` | Receptionist |
+| `dr.horvat` | `doctor123` | Doctor |
+| `dr.kovac` | `doctor123` | Doctor |
+
+Signing in as each one shows FR-25 and FR-26 working: the receptionist has no Doctors link
+in the navigation, and going to `/doctors` by hand gives a 403 rather than the
+page.
 
 On a real environment the remaining steps would be a reverse proxy in front for
 TLS, the database password supplied as a secret rather than a default, and a
@@ -691,6 +713,35 @@ paying.
 **The database password has a default in the compose file.** It is read from
 `POSTGRES_PASSWORD` and falls back to `hospital` if nothing is set. That is fine
 for a demonstration and would not be acceptable anywhere real.
+
+**The runner shares a machine with me.** This is the part of self-hosting that
+cost me a pipeline. Step 7 starts the published image to prove it boots, and the
+compose file used to pin the container names to `hospital-app` and
+`hospital-db`. The moment I had the application running on my own laptop to look
+at something, the delivery run died on `container name "/hospital-db" is already
+in use`, which is what happened on the merges of #29 and #30. The build and the
+publish had both succeeded, so the image was in the registry, but the step that
+proves it starts never got to run.
+
+The fix was to give that step its own compose project and its own container
+names:
+
+```
+export COMPOSE_PROJECT_NAME=hospital-delivery-check
+export APP_CONTAINER=hospital-app-check
+export DB_CONTAINER=hospital-db-check
+```
+
+The names still default to `hospital-app` and `hospital-db`, so nothing changes
+for anyone following the steps above, and the project name keeps the network and
+the volume separate as well. I tested it by starting the application on 8081 and
+then running the delivery check beside it: both came up, the check verified its
+own container on port 18080 and tore down only what it had created.
+
+A GitHub hosted runner gets a clean machine for every job and this class of
+problem cannot happen there. On a self-hosted runner, anything touching ports,
+container names or the Docker daemon is shared with whatever else the machine is
+doing, and the pipeline has to be written with that in mind.
 
 ---
 

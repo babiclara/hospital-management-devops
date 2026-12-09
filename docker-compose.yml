@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:17-alpine
-    container_name: hospital-db
+    container_name: ${DB_CONTAINER:-hospital-db}
     restart: unless-stopped
     environment:
       POSTGRES_DB: hospital
@@ -21,7 +21,7 @@ services:
   app:
     image: ${APP_IMAGE:-ghcr.io/babiclara/hospital-management-devops:latest}
     build: .
-    container_name: hospital-app
+    container_name: ${APP_CONTAINER:-hospital-app}
     # NFR-03: the container comes back on its own after a crash or a restart
     # of the host, and the healthcheck in the Dockerfile is what decides
     # whether it came back healthy.
