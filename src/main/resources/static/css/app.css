@@ -180,6 +180,9 @@ a.brand { color: var(--ink); text-decoration: none; }
 }
 
 .search button {
+    width: auto;
+    flex: 0 0 auto;
+    margin-top: 0;
     padding: 0.45rem 1rem;
     border: 1px solid #1f6feb;
     border-radius: 4px;
