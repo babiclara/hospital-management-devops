@@ -21,9 +21,13 @@ public class PatientController {
     }
 
     @GetMapping
-    public String list(Model model) {
+    public String list(@RequestParam(name = "q", required = false) String term,
+                       @RequestParam(name = "includeInactive", defaultValue = "false") boolean includeInactive,
+                       Model model) {
         model.addAttribute("patients",
-                patients.search("", false, PageRequest.of(0, 100)).getContent());
+                patients.search(term, includeInactive, PageRequest.of(0, 100)).getContent());
+        model.addAttribute("term", term == null ? "" : term);
+        model.addAttribute("includeInactive", includeInactive);
         return "patients/list";
     }
 

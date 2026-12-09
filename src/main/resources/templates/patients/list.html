@@ -12,7 +12,18 @@
 
     <div th:if="${flash}" class="alert alert-success" role="status" th:text="${flash}"></div>
 
-    <p class="muted" th:if="${patients.isEmpty()}">No patients yet.</p>
+    <form class="search" method="get" th:action="@{/patients}">
+        <label class="visually-hidden" for="q">Search patients</label>
+        <input type="search" id="q" name="q" th:value="${term}" placeholder="Search by first or last name">
+        <label class="checkbox">
+            <input type="checkbox" name="includeInactive" value="true" th:checked="${includeInactive}">
+            Include deactivated
+        </label>
+        <button type="submit">Search</button>
+        <a class="cancel" th:if="${!#strings.isEmpty(term) or includeInactive}" th:href="@{/patients}">Clear</a>
+    </form>
+
+    <p class="muted" th:if="${patients.isEmpty()}">No patients match that search.</p>
 
     <table th:unless="${patients.isEmpty()}" class="table">
         <thead>
@@ -25,8 +36,11 @@
         </tr>
         </thead>
         <tbody>
-        <tr th:each="p : ${patients}" th:data-patient-id="${p.id}">
-            <td th:text="${p.fullName}">name</td>
+        <tr th:each="p : ${patients}" th:data-patient-id="${p.id}" th:classappend="${p.active} ? '' : 'inactive'">
+            <td>
+                <a th:href="@{/patients/{id}(id=${p.id})}" th:text="${p.fullName}">name</a>
+                <span class="tag" th:unless="${p.active}">deactivated</span>
+            </td>
             <td th:text="${#temporals.format(p.dateOfBirth, 'd MMM yyyy')}">dob</td>
             <td th:text="${p.phone}">phone</td>
             <td th:text="${p.city}">city</td>
