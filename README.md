@@ -714,6 +714,35 @@ paying.
 `POSTGRES_PASSWORD` and falls back to `hospital` if nothing is set. That is fine
 for a demonstration and would not be acceptable anywhere real.
 
+**The runner shares a machine with me.** This is the part of self-hosting that
+cost me a pipeline. Step 7 starts the published image to prove it boots, and the
+compose file used to pin the container names to `hospital-app` and
+`hospital-db`. The moment I had the application running on my own laptop to look
+at something, the delivery run died on `container name "/hospital-db" is already
+in use`, which is what happened on the merges of #29 and #30. The build and the
+publish had both succeeded, so the image was in the registry, but the step that
+proves it starts never got to run.
+
+The fix was to give that step its own compose project and its own container
+names:
+
+```
+export COMPOSE_PROJECT_NAME=hospital-delivery-check
+export APP_CONTAINER=hospital-app-check
+export DB_CONTAINER=hospital-db-check
+```
+
+The names still default to `hospital-app` and `hospital-db`, so nothing changes
+for anyone following the steps above, and the project name keeps the network and
+the volume separate as well. I tested it by starting the application on 8081 and
+then running the delivery check beside it: both came up, the check verified its
+own container on port 18080 and tore down only what it had created.
+
+A GitHub hosted runner gets a clean machine for every job and this class of
+problem cannot happen there. On a self-hosted runner, anything touching ports,
+container names or the Docker daemon is shared with whatever else the machine is
+doing, and the pipeline has to be written with that in mind.
+
 ---
 
 ## 6. Choosing a test automation tool
