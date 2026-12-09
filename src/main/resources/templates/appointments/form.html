@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout/base :: head('Book appointment')}"></head>
+<head th:replace="~{layout/base :: head(${appointmentId} == null ? 'Book appointment' : 'Edit appointment')}"></head>
 <body>
 <header th:replace="~{layout/base :: topbar('appointments')}"></header>
 
@@ -9,12 +9,14 @@
 
     <div class="page-head">
         <div>
-            <h1>Book appointment</h1>
+            <h1 th:text="${appointmentId} == null ? 'Book appointment' : 'Edit appointment'">Book appointment</h1>
             <p class="lede">A doctor can only hold one appointment at any given time.</p>
         </div>
     </div>
 
-    <form class="form-card" th:action="@{/appointments}" th:object="${form}" method="post" novalidate>
+    <form class="form-card"
+          th:action="${appointmentId} == null ? @{/appointments} : @{/appointments/{id}(id=${appointmentId})}"
+          th:object="${form}" method="post" novalidate>
 
         <div class="alert alert-error" role="alert"
              th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
@@ -51,7 +53,7 @@
         </div>
 
         <div class="actions">
-            <button type="submit">Book</button>
+            <button type="submit" th:text="${appointmentId} == null ? 'Book' : 'Save'">Book</button>
             <a class="cancel" th:href="@{/appointments}">Cancel</a>
         </div>
     </form>
