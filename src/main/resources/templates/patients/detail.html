@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Patient')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar}"></header>
+
+<main class="page">
+    <div class="page-head">
+        <h1 th:text="${patient.fullName}">Patient</h1>
+        <a class="button-link" th:href="@{/patients/{id}/edit(id=${patient.id})}">Edit</a>
+    </div>
+
+    <p><a class="back" th:href="@{/patients}">Back to patients</a></p>
+
+    <dl class="details">
+        <dt>Date of birth</dt>
+        <dd th:text="${#temporals.format(patient.dateOfBirth, 'd MMMM yyyy')}">dob</dd>
+
+        <dt>E-mail</dt>
+        <dd th:text="${#strings.isEmpty(patient.email)} ? '—' : ${patient.email}">email</dd>
+
+        <dt>Phone</dt>
+        <dd th:text="${#strings.isEmpty(patient.phone)} ? '—' : ${patient.phone}">phone</dd>
+
+        <dt>Address</dt>
+        <dd th:text="${#strings.isEmpty(patient.addressLine)} ? '—' : ${patient.addressLine}">address</dd>
+
+        <dt>City</dt>
+        <dd th:text="${#strings.isEmpty(patient.city)} ? '—' : ${patient.city}">city</dd>
+
+        <dt>Postal code</dt>
+        <dd th:text="${#strings.isEmpty(patient.postalCode)} ? '—' : ${patient.postalCode}">postal code</dd>
+
+        <dt>Status</dt>
+        <dd th:text="${patient.active} ? 'Active' : 'Deactivated'">status</dd>
+
+        <dt>Registered</dt>
+        <dd th:text="${#temporals.format(patient.createdAt, 'd MMMM yyyy, HH:mm')}">created</dd>
+    </dl>
+
+    <h2>Appointments</h2>
+
+    <p class="muted" th:if="${appointments.isEmpty()}">No appointments for this patient.</p>
+
+    <table th:unless="${appointments.isEmpty()}" class="table">
+        <thead>
+        <tr>
+            <th>Date and time</th>
+            <th>Doctor</th>
+            <th>Reason</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${appointments}" th:data-appointment-id="${a.id}">
+            <td th:text="${#temporals.format(a.scheduledAt, 'd MMM yyyy, HH:mm')}">when</td>
+            <td th:text="${a.doctor.fullName}">doctor</td>
+            <td th:text="${a.reason}">reason</td>
+            <td th:text="${#strings.capitalize(#strings.toLowerCase(a.status))}">status</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

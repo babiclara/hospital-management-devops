@@ -1,6 +1,7 @@
 package hr.algebra.hospital.web;
 
 import hr.algebra.hospital.domain.Patient;
+import hr.algebra.hospital.service.AppointmentService;
 import hr.algebra.hospital.service.PatientService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
@@ -15,9 +16,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class PatientController {
 
     private final PatientService patients;
+    private final AppointmentService appointments;
 
-    public PatientController(PatientService patients) {
+    public PatientController(PatientService patients, AppointmentService appointments) {
         this.patients = patients;
+        this.appointments = appointments;
     }
 
     @GetMapping
@@ -29,6 +32,13 @@ public class PatientController {
         model.addAttribute("term", term == null ? "" : term);
         model.addAttribute("includeInactive", includeInactive);
         return "patients/list";
+    }
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id, Model model) {
+        model.addAttribute("patient", patients.get(id));
+        model.addAttribute("appointments", appointments.findForPatient(id));
+        return "patients/detail";
     }
 
     @GetMapping("/new")

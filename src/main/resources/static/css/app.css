@@ -219,3 +219,23 @@ tr.inactive td {
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
+
+.details {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 0.4rem 1rem;
+    margin: 0 0 2rem;
+    max-width: 40rem;
+}
+
+.details dt {
+    color: #5b6670;
+}
+
+.details dd {
+    margin: 0;
+}
+
+.back {
+    font-size: 0.9rem;
+}
