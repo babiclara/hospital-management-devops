@@ -652,7 +652,29 @@ docker compose ps
 ```
 
 **5. Check it.** The application is on port 8080, and the login page is the
-first thing to try.
+first thing to try. If port 8080 or 5432 is already taken on the machine, both
+are configurable, which is how I run it next to another project on my own
+laptop:
+
+```
+APP_PORT=8081 DB_PORT=5433 docker compose up -d
+```
+
+**6. Sign in.** The seed migration creates one account per role so the access
+rules can be checked without registering anyone first. They are demo accounts
+for this project only, which is why the passwords can sit in a public
+repository:
+
+| Username | Password | Role |
+| --- | --- | --- |
+| `admin` | `admin123` | Administrator |
+| `receptionist` | `recep123` | Receptionist |
+| `dr.horvat` | `doctor123` | Doctor |
+| `dr.kovac` | `doctor123` | Doctor |
+
+Signing in as each one shows FR-25 and FR-26 working: the receptionist has no Doctors link
+in the navigation, and going to `/doctors` by hand gives a 403 rather than the
+page.
 
 On a real environment the remaining steps would be a reverse proxy in front for
 TLS, the database password supplied as a secret rather than a default, and a
