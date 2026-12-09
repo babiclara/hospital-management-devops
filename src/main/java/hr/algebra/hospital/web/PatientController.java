@@ -2,6 +2,7 @@ package hr.algebra.hospital.web;
 
 import hr.algebra.hospital.domain.Patient;
 import hr.algebra.hospital.service.AppointmentService;
+import hr.algebra.hospital.service.MedicalRecordService;
 import hr.algebra.hospital.service.PatientService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
@@ -17,10 +18,14 @@ public class PatientController {
 
     private final PatientService patients;
     private final AppointmentService appointments;
+    private final MedicalRecordService records;
 
-    public PatientController(PatientService patients, AppointmentService appointments) {
+    public PatientController(PatientService patients,
+                             AppointmentService appointments,
+                             MedicalRecordService records) {
         this.patients = patients;
         this.appointments = appointments;
+        this.records = records;
     }
 
     @GetMapping
@@ -38,6 +43,7 @@ public class PatientController {
     public String detail(@PathVariable Long id, Model model) {
         model.addAttribute("patient", patients.get(id));
         model.addAttribute("appointments", appointments.findForPatient(id));
+        model.addAttribute("records", records.findForPatient(id));
         return "patients/detail";
     }
 

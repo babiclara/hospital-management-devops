@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Medical records')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('records')}"></header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>Medical records</h1>
+            <p class="lede" th:text="${ownRecords} ? 'Your own consultation records, newest first.' : 'Every consultation record, newest first.'">
+                records
+            </p>
+        </div>
+        <div class="row-actions">
+            <a class="button-link button-ghost" th:href="@{/records/export}" sec:authorize="hasRole('DOCTOR')">Export CSV</a>
+            <a class="button-link" th:href="@{/records/new}">Write up a visit</a>
+        </div>
+    </div>
+
+    <div th:if="${flash}" class="alert alert-success" role="status" th:text="${flash}"></div>
+
+    <div class="empty" th:if="${records.isEmpty()}">
+        <strong>No records yet.</strong>
+        A record is written up against an appointment once the visit has happened.
+    </div>
+
+    <div class="table-wrap" th:unless="${records.isEmpty()}">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Visit date</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Diagnosis</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${records}" th:data-record-id="${r.id}">
+                <td th:text="${#temporals.format(r.visitDate, 'd MMM yyyy')}">date</td>
+                <td><a th:href="@{/patients/{id}(id=${r.patient.id})}" th:text="${r.patient.fullName}">patient</a></td>
+                <td th:text="${r.doctor.fullName}">doctor</td>
+                <td th:text="${r.diagnosis}">diagnosis</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

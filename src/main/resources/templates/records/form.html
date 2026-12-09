@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Write up a visit')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('records')}"></header>
+
+<main class="page page-narrow">
+    <a class="back" th:href="@{/records}">&larr; Back to records</a>
+
+    <div class="page-head">
+        <div>
+            <h1>Write up a visit</h1>
+            <p class="lede">One record per appointment. The diagnosis is needed, the notes are not.</p>
+        </div>
+    </div>
+
+    <form class="form-card" th:action="@{/records}" th:object="${form}" method="post" novalidate>
+
+        <div class="alert alert-error" role="alert"
+             th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('appointmentId')} ? 'has-error'">
+            <label for="appointmentId">Appointment</label>
+            <select id="appointmentId" th:field="*{appointmentId}">
+                <option value="">Choose an appointment</option>
+                <option th:each="a : ${appointments}" th:value="${a.id}"
+                        th:text="${#temporals.format(a.scheduledAt, 'd MMM yyyy, HH:mm')} + ' — ' + ${a.patient.fullName}">appointment</option>
+            </select>
+            <p class="error" th:if="${#fields.hasErrors('appointmentId')}" th:errors="*{appointmentId}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('visitDate')} ? 'has-error'">
+            <label for="visitDate">Visit date</label>
+            <input type="date" id="visitDate" th:field="*{visitDate}">
+            <p class="error" th:if="${#fields.hasErrors('visitDate')}" th:errors="*{visitDate}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('diagnosis')} ? 'has-error'">
+            <label for="diagnosis">Diagnosis</label>
+            <input type="text" id="diagnosis" th:field="*{diagnosis}">
+            <p class="error" th:if="${#fields.hasErrors('diagnosis')}" th:errors="*{diagnosis}"></p>
+        </div>
+
+        <div class="field">
+            <label for="notes">Notes</label>
+            <textarea id="notes" rows="5" th:field="*{notes}"></textarea>
+        </div>
+
+        <div class="actions">
+            <button type="submit">Save</button>
+            <a class="cancel" th:href="@{/records}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

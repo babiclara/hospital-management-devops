@@ -2,6 +2,7 @@ package hr.algebra.hospital.service;
 
 import hr.algebra.hospital.domain.MedicalRecord;
 import hr.algebra.hospital.repository.MedicalRecordRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,10 @@ public class MedicalRecordService {
 
     public MedicalRecordService(MedicalRecordRepository records) {
         this.records = records;
+    }
+
+    public List<MedicalRecord> findAll() {
+        return records.findAll(Sort.by(Sort.Direction.DESC, "visitDate"));
     }
 
     public List<MedicalRecord> findForPatient(Long patientId) {

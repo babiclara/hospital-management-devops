@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout/base :: head('Appointments')}"></head>
 <body>
 <header th:replace="~{layout/base :: topbar('appointments')}"></header>
@@ -45,6 +46,11 @@
                           th:text="${#strings.capitalize(#strings.toLowerCase(a.status))}">status</span>
                 </td>
                 <td class="right">
+                    <div class="row-actions">
+                        <a th:href="@{/records/new(appointmentId=${a.id})}"
+                           th:if="${a.status.name() == 'COMPLETED'}"
+                           sec:authorize="hasAnyRole('DOCTOR','ADMIN')">Write up</a>
+                    </div>
                     <div class="row-actions" th:if="${a.status.name() == 'SCHEDULED'}">
                         <a th:href="@{/appointments/{id}/edit(id=${a.id})}">Edit</a>
                         <form th:action="@{/appointments/{id}/status(id=${a.id})}" method="post" class="inline">

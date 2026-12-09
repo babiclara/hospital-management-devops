@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout/base :: head('Patient')}"></head>
 <body>
 <header th:replace="~{layout/base :: topbar('patients')}"></header>
@@ -83,6 +84,35 @@
             </tr>
             </tbody>
         </table>
+    </div>
+    <div sec:authorize="hasAnyRole('DOCTOR','ADMIN')">
+        <h2>Medical records</h2>
+
+        <div class="empty" th:if="${records.isEmpty()}" style="margin-top: 1rem;">
+            <strong>No records for this patient.</strong>
+            A record is written up against an appointment once the visit has happened.
+        </div>
+
+        <div class="table-wrap" th:unless="${records.isEmpty()}" style="margin-top: 1rem;">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Visit date</th>
+                    <th>Doctor</th>
+                    <th>Diagnosis</th>
+                    <th>Notes</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${records}" th:data-record-id="${r.id}">
+                    <td th:text="${#temporals.format(r.visitDate, 'd MMM yyyy')}">date</td>
+                    <td th:text="${r.doctor.fullName}">doctor</td>
+                    <td th:text="${r.diagnosis}">diagnosis</td>
+                    <td th:text="${#strings.isEmpty(r.notes)} ? '—' : ${r.notes}">notes</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </main>
 </body>
