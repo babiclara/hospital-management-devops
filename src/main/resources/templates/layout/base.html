@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' - Hospital Management'">Hospital Management</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="topbar" class="topbar">
+    <a class="brand" th:href="@{/}">Hospital Management</a>
+    <nav class="nav">
+        <a th:href="@{/patients}" sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">Patients</a>
+        <a th:href="@{/doctors}" sec:authorize="hasRole('ADMIN')">Doctors</a>
+        <a th:href="@{/appointments}" sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">Appointments</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="muted" sec:authentication="name">user</span>
+    <form th:action="@{/logout}" method="post" class="inline">
+        <button type="submit" class="link">Sign out</button>
+    </form>
+</header>
+</body>
+</html>

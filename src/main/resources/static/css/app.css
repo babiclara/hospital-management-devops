@@ -108,3 +108,57 @@ button.link {
 }
 
 .page { padding: 24px 20px; max-width: 900px; }
+
+.page-narrow { max-width: 560px; }
+
+.page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.nav { display: flex; gap: 16px; margin-left: 24px; }
+.nav a { color: var(--ink); text-decoration: none; font-size: 14px; }
+.nav a:hover { color: var(--accent); }
+
+a.brand { color: var(--ink); text-decoration: none; }
+
+.button-link {
+    padding: 8px 14px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table th, .table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+
+.table th { color: var(--muted); font-weight: 500; }
+.table tr:last-child td { border-bottom: none; }
+
+.field { margin-bottom: 4px; }
+.row { display: flex; gap: 16px; }
+.row .field { flex: 1; }
+
+.error { color: var(--danger); font-size: 13px; margin: 4px 0 0; }
+
+.actions { display: flex; align-items: center; gap: 16px; }
+.actions button { width: auto; padding: 10px 20px; }
+.cancel { color: var(--muted); font-size: 14px; margin-top: 20px; }
