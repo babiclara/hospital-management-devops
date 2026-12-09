@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Doctors')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('doctors')}"></header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>Doctors</h1>
+            <p class="lede" th:text="${filtered}
+                    ? 'Available doctors in ' + ${specialization} + '.'
+                    : 'Every doctor on the register.'">doctors</p>
+        </div>
+        <a class="button-link" th:href="@{/doctors/new}">Add doctor</a>
+    </div>
+
+    <div th:if="${flash}" class="alert alert-success" role="status" th:text="${flash}"></div>
+
+    <form class="search" method="get" th:action="@{/doctors}">
+        <label class="visually-hidden" for="specialization">Filter by specialization</label>
+        <select id="specialization" name="specialization">
+            <option value="">All specializations</option>
+            <option th:each="s : ${specializations}" th:value="${s}" th:text="${s}"
+                    th:selected="${s} == ${specialization}">specialization</option>
+        </select>
+        <button type="submit">Filter</button>
+        <a class="cancel" th:if="${filtered}" th:href="@{/doctors}">Clear</a>
+    </form>
+
+    <div class="empty" th:if="${doctors.isEmpty()}">
+        <strong>No doctors match that filter.</strong>
+        Clear the filter to see the whole register.
+    </div>
+
+    <div class="table-wrap" th:unless="${doctors.isEmpty()}">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Specialization</th>
+                <th>E-mail</th>
+                <th>Status</th>
+                <th class="right"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${doctors}" th:data-doctor-id="${d.id}" th:classappend="${d.active} ? '' : 'inactive'">
+                <td><a th:href="@{/doctors/{id}(id=${d.id})}" th:text="${d.fullName}">name</a></td>
+                <td th:text="${d.specialization}">specialization</td>
+                <td th:text="${#strings.isEmpty(d.email)} ? '—' : ${d.email}">email</td>
+                <td>
+                    <span class="pill" th:classappend="${d.active} ? 'pill-completed' : 'pill-quiet'"
+                          th:text="${d.active} ? 'Available' : 'Deactivated'">status</span>
+                </td>
+                <td class="right">
+                    <div class="row-actions">
+                        <a th:href="@{/doctors/{id}/edit(id=${d.id})}">Edit</a>
+                        <form th:action="@{/doctors/{id}/active(id=${d.id})}" method="post" class="inline">
+                            <input type="hidden" name="active" th:value="${!d.active}">
+                            <button type="submit" class="link"
+                                    th:classappend="${d.active} ? 'danger'"
+                                    th:text="${d.active} ? 'Deactivate' : 'Reactivate'">toggle</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

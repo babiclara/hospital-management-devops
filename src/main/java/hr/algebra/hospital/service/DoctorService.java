@@ -29,6 +29,10 @@ public class DoctorService {
         return doctors.findBySpecializationIgnoreCaseAndActiveTrueOrderByLastNameAsc(specialization);
     }
 
+    public List<String> findSpecializations() {
+        return doctors.findSpecializations();
+    }
+
     public Doctor get(Long id) {
         return doctors.findById(id).orElseThrow(() -> new NotFoundException("Doctor", id));
     }
