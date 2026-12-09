@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Appointments')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('appointments')}"></header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>Appointments</h1>
+            <p class="lede" th:text="${#lists.size(appointments)} + ' appointment' + (${#lists.size(appointments)} == 1 ? '' : 's') + ', most recent first'">
+                0 appointments
+            </p>
+        </div>
+        <a class="button-link" th:href="@{/appointments/new}">Book appointment</a>
+    </div>
+
+    <div th:if="${flash}" class="alert alert-success" role="status" th:text="${flash}"></div>
+
+    <div class="empty" th:if="${appointments.isEmpty()}">
+        <strong>Nothing booked yet.</strong>
+        Appointments will be listed here once a visit is booked.
+    </div>
+
+    <div class="table-wrap" th:unless="${appointments.isEmpty()}">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Date and time</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Reason</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${appointments}" th:data-appointment-id="${a.id}">
+                <td th:text="${#temporals.format(a.scheduledAt, 'd MMM yyyy, HH:mm')}">when</td>
+                <td><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName}">patient</a></td>
+                <td th:text="${a.doctor.fullName}">doctor</td>
+                <td th:text="${a.reason}">reason</td>
+                <td>
+                    <span class="pill" th:classappend="'pill-' + ${#strings.toLowerCase(a.status)}"
+                          th:text="${#strings.capitalize(#strings.toLowerCase(a.status))}">status</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
