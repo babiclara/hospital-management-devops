@@ -2,11 +2,16 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/base :: head('Patients')}"></head>
 <body>
-<header th:replace="~{layout/base :: topbar}"></header>
+<header th:replace="~{layout/base :: topbar('patients')}"></header>
 
 <main class="page">
     <div class="page-head">
-        <h1>Patients</h1>
+        <div>
+            <h1>Patients</h1>
+            <p class="lede" th:text="${#lists.size(patients)} + ' patient' + (${#lists.size(patients)} == 1 ? '' : 's') + ' listed'">
+                0 patients listed
+            </p>
+        </div>
         <a class="button-link" th:href="@{/patients/new}">Register patient</a>
     </div>
 
@@ -23,31 +28,36 @@
         <a class="cancel" th:if="${!#strings.isEmpty(term) or includeInactive}" th:href="@{/patients}">Clear</a>
     </form>
 
-    <p class="muted" th:if="${patients.isEmpty()}">No patients match that search.</p>
+    <div class="empty" th:if="${patients.isEmpty()}">
+        <strong>No patients match that search.</strong>
+        Try a different name, or clear the search to see everyone.
+    </div>
 
-    <table th:unless="${patients.isEmpty()}" class="table">
-        <thead>
-        <tr>
-            <th>Name</th>
-            <th>Date of birth</th>
-            <th>Phone</th>
-            <th>City</th>
-            <th></th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="p : ${patients}" th:data-patient-id="${p.id}" th:classappend="${p.active} ? '' : 'inactive'">
-            <td>
-                <a th:href="@{/patients/{id}(id=${p.id})}" th:text="${p.fullName}">name</a>
-                <span class="tag" th:unless="${p.active}">deactivated</span>
-            </td>
-            <td th:text="${#temporals.format(p.dateOfBirth, 'd MMM yyyy')}">dob</td>
-            <td th:text="${p.phone}">phone</td>
-            <td th:text="${p.city}">city</td>
-            <td><a th:href="@{/patients/{id}/edit(id=${p.id})}">Edit</a></td>
-        </tr>
-        </tbody>
-    </table>
+    <div class="table-wrap" th:unless="${patients.isEmpty()}">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Date of birth</th>
+                <th>Phone</th>
+                <th>City</th>
+                <th class="right"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${patients}" th:data-patient-id="${p.id}" th:classappend="${p.active} ? '' : 'inactive'">
+                <td>
+                    <a th:href="@{/patients/{id}(id=${p.id})}" th:text="${p.fullName}">name</a>
+                    <span class="tag" th:unless="${p.active}">deactivated</span>
+                </td>
+                <td th:text="${#temporals.format(p.dateOfBirth, 'd MMM yyyy')}">dob</td>
+                <td th:text="${#strings.isEmpty(p.phone)} ? '—' : ${p.phone}">phone</td>
+                <td th:text="${#strings.isEmpty(p.city)} ? '—' : ${p.city}">city</td>
+                <td class="right"><a th:href="@{/patients/{id}/edit(id=${p.id})}">Edit</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 </body>
 </html>

@@ -3,31 +3,68 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout/base :: head('Home')}"></head>
 <body>
-<header th:replace="~{layout/base :: topbar}"></header>
+<header th:replace="~{layout/base :: topbar('home')}"></header>
 
 <main class="page">
-    <h1>Welcome, <span th:text="${username}">user</span></h1>
-    <p class="muted">You are signed in as <span th:text="${role}">role</span>.</p>
+    <div class="page-head">
+        <div>
+            <h1>Welcome, <span th:text="${username}">user</span></h1>
+            <p class="lede">You are signed in as <span th:text="${role}">role</span>.</p>
+        </div>
+    </div>
 
-    <div class="cards">
-        <a class="card" th:href="@{/patients}"
+    <div class="tiles">
+        <a class="tile" th:href="@{/patients}"
            sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">
+            <span class="tile-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M19 8v6M22 11h-6"/>
+                </svg>
+            </span>
             <h2>Patients</h2>
             <p>Register a patient, search the register and read a patient's history.</p>
         </a>
 
-        <a class="card" th:href="@{/appointments}"
+        <a class="tile" th:href="@{/appointments}"
            sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">
+            <span class="tile-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/>
+                    <path d="M16 2v4M8 2v4M3 10h18"/>
+                    <path d="M12 14v4M10 16h4"/>
+                </svg>
+            </span>
             <h2>Appointments</h2>
             <p>Book a visit, change its status or cancel it.</p>
         </a>
 
-        <a class="card" th:href="@{/records}" sec:authorize="hasAnyRole('DOCTOR','ADMIN')">
+        <a class="tile" th:href="@{/records}" sec:authorize="hasAnyRole('DOCTOR','ADMIN')">
+            <span class="tile-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <path d="M14 2v6h6"/>
+                    <path d="M9 14h6M12 11v6"/>
+                </svg>
+            </span>
             <h2>Medical records</h2>
             <p>Write up a visit and export your own records as CSV.</p>
         </a>
 
-        <a class="card" th:href="@{/doctors}" sec:authorize="hasRole('ADMIN')">
+        <a class="tile" th:href="@{/doctors}" sec:authorize="hasRole('ADMIN')">
+            <span class="tile-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <circle cx="9" cy="11" r="2.4"/>
+                    <path d="M5.5 16.5a3.6 3.6 0 0 1 7 0"/>
+                    <path d="M15.5 10h4M15.5 14h2.5"/>
+                </svg>
+            </span>
             <h2>Doctors</h2>
             <p>Add a doctor, change a specialisation or deactivate someone who has left.</p>
         </a>

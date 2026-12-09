@@ -8,15 +8,26 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<header th:fragment="topbar" class="topbar">
-    <a class="brand" th:href="@{/}">Hospital Management</a>
+<header th:fragment="topbar(active)" class="topbar">
+    <a class="brand" th:href="@{/}">
+        <span class="brand-mark">H</span>
+        Hospital Management
+    </a>
     <nav class="nav">
-        <a th:href="@{/patients}" sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">Patients</a>
-        <a th:href="@{/doctors}" sec:authorize="hasRole('ADMIN')">Doctors</a>
-        <a th:href="@{/appointments}" sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">Appointments</a>
+        <a th:href="@{/patients}" th:classappend="${active} == 'patients' ? 'active'"
+           sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">Patients</a>
+        <a th:href="@{/appointments}" th:classappend="${active} == 'appointments' ? 'active'"
+           sec:authorize="hasAnyRole('RECEPTIONIST','ADMIN','DOCTOR')">Appointments</a>
+        <a th:href="@{/records}" th:classappend="${active} == 'records' ? 'active'"
+           sec:authorize="hasAnyRole('DOCTOR','ADMIN')">Records</a>
+        <a th:href="@{/doctors}" th:classappend="${active} == 'doctors' ? 'active'"
+           sec:authorize="hasRole('ADMIN')">Doctors</a>
     </nav>
     <span class="spacer"></span>
-    <span class="muted" sec:authentication="name">user</span>
+    <span class="who">
+        <span class="avatar" th:text="${#strings.substring(#authentication.name, 0, 1)}">u</span>
+        <span sec:authentication="name">user</span>
+    </span>
     <form th:action="@{/logout}" method="post" class="inline">
         <button type="submit" class="link">Sign out</button>
     </form>
