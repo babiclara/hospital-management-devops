@@ -2,41 +2,55 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/base :: head(${patient.id} == null ? 'Register patient' : 'Edit patient')}"></head>
 <body>
-<header th:replace="~{layout/base :: topbar}"></header>
+<header th:replace="~{layout/base :: topbar('patients')}"></header>
 
 <main class="page page-narrow">
-    <h1 th:text="${patient.id} == null ? 'Register patient' : 'Edit patient'">Register patient</h1>
+    <a class="back" th:href="@{/patients}">&larr; Back to patients</a>
 
-    <form th:action="${patient.id} == null ? @{/patients} : @{/patients/{id}(id=${patient.id})}"
+    <div class="page-head">
+        <div>
+            <h1 th:text="${patient.id} == null ? 'Register patient' : 'Edit patient'">Register patient</h1>
+            <p class="lede" th:text="${patient.id} == null
+                    ? 'First name, last name and date of birth are needed. The rest can be filled in later.'
+                    : 'Changes are saved against the existing record.'">subtitle</p>
+        </div>
+    </div>
+
+    <form class="form-card"
+          th:action="${patient.id} == null ? @{/patients} : @{/patients/{id}(id=${patient.id})}"
           th:object="${patient}" method="post" novalidate>
 
-        <div class="field">
-            <label for="firstName">First name</label>
-            <input type="text" id="firstName" th:field="*{firstName}">
-            <p class="error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></p>
+        <div class="row">
+            <div class="field" th:classappend="${#fields.hasErrors('firstName')} ? 'has-error'">
+                <label for="firstName">First name</label>
+                <input type="text" id="firstName" th:field="*{firstName}">
+                <p class="error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></p>
+            </div>
+
+            <div class="field" th:classappend="${#fields.hasErrors('lastName')} ? 'has-error'">
+                <label for="lastName">Last name</label>
+                <input type="text" id="lastName" th:field="*{lastName}">
+                <p class="error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></p>
+            </div>
         </div>
 
-        <div class="field">
-            <label for="lastName">Last name</label>
-            <input type="text" id="lastName" th:field="*{lastName}">
-            <p class="error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></p>
-        </div>
-
-        <div class="field">
+        <div class="field" th:classappend="${#fields.hasErrors('dateOfBirth')} ? 'has-error'">
             <label for="dateOfBirth">Date of birth</label>
             <input type="date" id="dateOfBirth" th:field="*{dateOfBirth}">
             <p class="error" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}"></p>
         </div>
 
-        <div class="field">
-            <label for="email">E-mail</label>
-            <input type="text" id="email" th:field="*{email}">
-            <p class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
-        </div>
+        <div class="row">
+            <div class="field" th:classappend="${#fields.hasErrors('email')} ? 'has-error'">
+                <label for="email">E-mail</label>
+                <input type="text" id="email" th:field="*{email}">
+                <p class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+            </div>
 
-        <div class="field">
-            <label for="phone">Phone</label>
-            <input type="text" id="phone" th:field="*{phone}">
+            <div class="field">
+                <label for="phone">Phone</label>
+                <input type="text" id="phone" th:field="*{phone}">
+            </div>
         </div>
 
         <div class="field">

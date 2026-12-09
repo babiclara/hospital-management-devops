@@ -7,7 +7,8 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body class="centered">
-<main class="card login-card">
+<main class="login-card">
+    <span class="brand-mark">H</span>
     <h1>Hospital Management</h1>
     <p class="muted">Sign in to continue</p>
 
@@ -19,11 +20,15 @@
     </div>
 
     <form th:action="@{/login}" method="post">
-        <label for="username">Username</label>
-        <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        <div class="field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        </div>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
 
         <button type="submit">Sign in</button>
     </form>
