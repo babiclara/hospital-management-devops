@@ -3,6 +3,7 @@ package hr.algebra.hospital.web;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
 
@@ -15,6 +16,8 @@ public class AppointmentForm {
     private Long doctorId;
 
     @NotNull(message = "Date and time are required")
+    // The browser's datetime-local field only understands this shape, both ways.
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime scheduledAt;
 
     @NotBlank(message = "Reason for the visit is required")
