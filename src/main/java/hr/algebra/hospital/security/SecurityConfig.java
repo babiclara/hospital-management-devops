@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .requestMatchers("/doctors/**").hasRole("ADMIN")
                 .requestMatchers("/patients/**").hasAnyRole("RECEPTIONIST", "ADMIN", "DOCTOR")
                 .requestMatchers("/appointments/**").hasAnyRole("RECEPTIONIST", "ADMIN", "DOCTOR")
+                // The export is a doctor's own records, so an administrator has none.
+                .requestMatchers("/records/export").hasRole("DOCTOR")
                 .requestMatchers("/records/**").hasAnyRole("DOCTOR", "ADMIN")
                 .anyRequest().authenticated())
             .formLogin(form -> form
