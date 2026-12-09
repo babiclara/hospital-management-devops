@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${doctor.id} == null ? 'Add doctor' : 'Edit doctor')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('doctors')}"></header>
+
+<main class="page page-narrow">
+    <a class="back" th:href="@{/doctors}">&larr; Back to doctors</a>
+
+    <div class="page-head">
+        <div>
+            <h1 th:text="${doctor.id} == null ? 'Add doctor' : 'Edit doctor'">Add doctor</h1>
+            <p class="lede">Name and specialization are needed. Contact details are not.</p>
+        </div>
+    </div>
+
+    <form class="form-card"
+          th:action="${doctor.id} == null ? @{/doctors} : @{/doctors/{id}(id=${doctor.id})}"
+          th:object="${doctor}" method="post" novalidate>
+
+        <div class="row">
+            <div class="field" th:classappend="${#fields.hasErrors('firstName')} ? 'has-error'">
+                <label for="firstName">First name</label>
+                <input type="text" id="firstName" th:field="*{firstName}">
+                <p class="error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></p>
+            </div>
+
+            <div class="field" th:classappend="${#fields.hasErrors('lastName')} ? 'has-error'">
+                <label for="lastName">Last name</label>
+                <input type="text" id="lastName" th:field="*{lastName}">
+                <p class="error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></p>
+            </div>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('specialization')} ? 'has-error'">
+            <label for="specialization">Specialization</label>
+            <input type="text" id="specialization" th:field="*{specialization}">
+            <p class="error" th:if="${#fields.hasErrors('specialization')}" th:errors="*{specialization}"></p>
+        </div>
+
+        <div class="row">
+            <div class="field" th:classappend="${#fields.hasErrors('email')} ? 'has-error'">
+                <label for="email">E-mail</label>
+                <input type="text" id="email" th:field="*{email}">
+                <p class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+            </div>
+
+            <div class="field">
+                <label for="phone">Phone</label>
+                <input type="text" id="phone" th:field="*{phone}">
+            </div>
+        </div>
+
+        <div class="actions">
+            <button type="submit">Save</button>
+            <a class="cancel" th:href="@{/doctors}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>
