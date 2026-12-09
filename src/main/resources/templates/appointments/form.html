@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Book appointment')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('appointments')}"></header>
+
+<main class="page page-narrow">
+    <a class="back" th:href="@{/appointments}">&larr; Back to appointments</a>
+
+    <div class="page-head">
+        <div>
+            <h1>Book appointment</h1>
+            <p class="lede">A doctor can only hold one appointment at any given time.</p>
+        </div>
+    </div>
+
+    <form class="form-card" th:action="@{/appointments}" th:object="${form}" method="post" novalidate>
+
+        <div class="alert alert-error" role="alert"
+             th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('patientId')} ? 'has-error'">
+            <label for="patientId">Patient</label>
+            <select id="patientId" th:field="*{patientId}">
+                <option value="">Choose a patient</option>
+                <option th:each="p : ${patients}" th:value="${p.id}" th:text="${p.fullName}">name</option>
+            </select>
+            <p class="error" th:if="${#fields.hasErrors('patientId')}" th:errors="*{patientId}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('doctorId')} ? 'has-error'">
+            <label for="doctorId">Doctor</label>
+            <select id="doctorId" th:field="*{doctorId}">
+                <option value="">Choose a doctor</option>
+                <option th:each="d : ${doctors}" th:value="${d.id}"
+                        th:text="${d.fullName} + ' — ' + ${d.specialization}">name</option>
+            </select>
+            <p class="error" th:if="${#fields.hasErrors('doctorId')}" th:errors="*{doctorId}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('scheduledAt')} ? 'has-error'">
+            <label for="scheduledAt">Date and time</label>
+            <input type="datetime-local" id="scheduledAt" th:field="*{scheduledAt}">
+            <p class="error" th:if="${#fields.hasErrors('scheduledAt')}" th:errors="*{scheduledAt}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('reason')} ? 'has-error'">
+            <label for="reason">Reason for the visit</label>
+            <input type="text" id="reason" th:field="*{reason}" placeholder="Routine check-up">
+            <p class="error" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}"></p>
+        </div>
+
+        <div class="actions">
+            <button type="submit">Book</button>
+            <a class="cancel" th:href="@{/appointments}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>
