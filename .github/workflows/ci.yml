@@ -26,12 +26,13 @@ jobs:
       - name: Check out the source
         uses: actions/checkout@v7
 
+      # No cache: maven here. The runner is my own laptop, so ~/.m2 survives
+      # between jobs anyway and saving it to the Actions cache only hangs the job.
       - name: Set up JDK ${{ env.JAVA_VERSION }}
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: maven
 
       # Testcontainers needs the Docker daemon.
       - name: Check Docker is available
