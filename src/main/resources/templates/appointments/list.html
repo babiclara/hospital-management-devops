@@ -31,6 +31,7 @@
                 <th>Doctor</th>
                 <th>Reason</th>
                 <th>Status</th>
+                <th class="right"></th>
             </tr>
             </thead>
             <tbody>
@@ -42,6 +43,19 @@
                 <td>
                     <span class="pill" th:classappend="'pill-' + ${#strings.toLowerCase(a.status)}"
                           th:text="${#strings.capitalize(#strings.toLowerCase(a.status))}">status</span>
+                </td>
+                <td class="right">
+                    <div class="row-actions" th:if="${a.status.name() == 'SCHEDULED'}">
+                        <a th:href="@{/appointments/{id}/edit(id=${a.id})}">Edit</a>
+                        <form th:action="@{/appointments/{id}/status(id=${a.id})}" method="post" class="inline">
+                            <input type="hidden" name="status" value="COMPLETED">
+                            <button type="submit" class="link">Complete</button>
+                        </form>
+                        <form th:action="@{/appointments/{id}/status(id=${a.id})}" method="post" class="inline">
+                            <input type="hidden" name="status" value="CANCELLED">
+                            <button type="submit" class="link danger">Cancel</button>
+                        </form>
+                    </div>
                 </td>
             </tr>
             </tbody>

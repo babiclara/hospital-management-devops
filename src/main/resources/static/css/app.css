@@ -548,3 +548,13 @@ body.centered {
 }
 
 .field.has-error label { color: var(--danger); }
+
+.row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+button.link.danger { color: var(--danger); }
+button.link.danger:hover { background: var(--danger-surface); }
