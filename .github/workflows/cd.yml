@@ -25,6 +25,9 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
 
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+
     steps:
       - name: Check out the source
         uses: actions/checkout@v7
@@ -148,3 +151,86 @@ jobs:
           path: target/*.jar
           if-no-files-found: warn
           retention-days: 30
+
+  e2e:
+    name: Browser tests against the published image
+    needs: deliver
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 30
+
+    env:
+      # Its own project, names and ports, so it never touches a stack I am running.
+      COMPOSE_PROJECT_NAME: hospital-e2e
+      APP_CONTAINER: hospital-app-e2e
+      DB_CONTAINER: hospital-db-e2e
+      APP_PORT: 18081
+      DB_PORT: 15433
+
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Sign in to the container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The tests run against the image that was just published, not a local build.
+      - name: Start the published image
+        run: |
+          IMAGE=$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')
+          export APP_IMAGE="${IMAGE}:sha-${{ needs.deliver.outputs.sha }}"
+          echo "APP_IMAGE=${APP_IMAGE}" >> "$GITHUB_ENV"
+          docker compose down -v --remove-orphans 2>/dev/null || true
+          docker compose pull --quiet app
+          docker compose up -d
+          for i in $(seq 1 40); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' "${APP_CONTAINER}" 2>/dev/null)" = "healthy" ]; then
+              echo "the published image is up on port ${APP_PORT}"
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs --no-color
+          echo "the published image never became healthy"
+          exit 1
+
+      - name: Run the browser tests
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://localhost:18081
+        run: npx playwright test
+
+      - name: Collect the application log
+        if: always()
+        run: |
+          mkdir -p e2e/playwright-report
+          docker compose logs --no-color > e2e/playwright-report/application.log || true
+
+      - name: Upload the Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ github.run_number }}
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v --remove-orphans
