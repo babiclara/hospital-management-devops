@@ -37,5 +37,47 @@ services:
     ports:
       - "${APP_PORT:-8080}:8080"
 
+  # Both sit behind the "monitoring" profile, so a plain `docker compose up -d`
+  # still starts only the application and its database. The delivery pipeline
+  # and the browser tests want it that way.
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: ${PROMETHEUS_CONTAINER:-hospital-prometheus}
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - hospital-prometheus-data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:11.5.1
+    container_name: ${GRAFANA_CONTAINER:-hospital-grafana}
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      # Nothing in here is worth signing up for an account to look at.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - hospital-grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+
 volumes:
   hospital-db-data:
+  hospital-prometheus-data:
+  hospital-grafana-data:
