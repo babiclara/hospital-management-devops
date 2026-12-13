@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -94,6 +94,30 @@ class MedicalRecordTest extends IntegrationTestBase {
            .andExpect(content().string(containsString("already has a record")));
 
         assertThat(records.count()).isEqualTo(before);
+    }
+
+    @Test
+    @WithMockUser(username = "dr.horvat", roles = "DOCTOR")
+    @DisplayName("the form stops offering an appointment once it has a record")
+    void writtenUpAppointmentsLeaveTheForm() throws Exception {
+        Appointment appointment = appointment(7);
+        String id = appointment.getId().toString();
+
+        mvc.perform(get("/records/new"))
+           .andExpect(status().isOk())
+           .andExpect(model().attribute("appointments",
+                   hasItem(hasProperty("id", equalTo(appointment.getId())))));
+
+        mvc.perform(post("/records").with(csrf())
+                   .param("appointmentId", id)
+                   .param("visitDate", "2030-03-01")
+                   .param("diagnosis", "Written up"))
+           .andExpect(status().is3xxRedirection());
+
+        mvc.perform(get("/records/new"))
+           .andExpect(status().isOk())
+           .andExpect(model().attribute("appointments",
+                   not(hasItem(hasProperty("id", equalTo(appointment.getId()))))));
     }
 
     @Test

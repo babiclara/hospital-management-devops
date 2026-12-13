@@ -105,9 +105,14 @@ public class MedicalRecordController {
                 .body(csv);
     }
 
+    // Only the visits that still need writing up. Offering one that already has
+    // a record just produces an error the form could have avoided.
     private List<Appointment> writableAppointments(Authentication authentication) {
         return doctors.findByUsername(authentication.getName())
                 .map(doctor -> appointments.findForDoctor(doctor.getId()))
-                .orElseGet(appointments::findAll);
+                .orElseGet(appointments::findAll)
+                .stream()
+                .filter(a -> records.findForAppointment(a.getId()).isEmpty())
+                .toList();
     }
 }
