@@ -87,4 +87,15 @@ public class PatientController {
         flash.addFlashAttribute("flash", saved.getFullName() + " was updated.");
         return "redirect:/patients";
     }
+
+    @PostMapping("/{id}/active")
+    public String setActive(@PathVariable Long id,
+                            @RequestParam boolean active,
+                            RedirectAttributes flash) {
+        Patient changed = patients.setActive(id, active);
+        flash.addFlashAttribute("flash", changed.getFullName()
+                + (active ? " is active again." : " was deactivated."));
+        return "redirect:/patients";
+    }
+
 }
