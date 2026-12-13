@@ -102,7 +102,7 @@ Should means it makes the demonstration better but I could drop it.
 |----|-------------|-----------------|
 | NFR-01 | A normal request finishes within two seconds under the demonstration workload | Request duration histogram in Grafana, with buckets at 100 ms, 500 ms, 1 s and 2 s |
 | NFR-02 | The application stays available during normal operation | Container healthcheck polls the liveness probe |
-| NFR-03 | The application recovers on its own after an application or container failure | Docker restart policy and healthcheck. I demonstrate it by killing the container and watching it come back |
+| NFR-03 | The application recovers on its own after an application or container failure | Docker restart policy and healthcheck. I demonstrate it by stopping the application process inside the container and watching the dashboard dip and recover (see 7.5) |
 | NFR-04 | Passwords are never stored as plain text | BCrypt hashes in the database, which you can see by querying the `app_user` table |
 | NFR-05 | Role permissions are enforced on the server, not just hidden in the interface | Integration tests ask for forbidden URLs directly and expect HTTP 403 |
 | NFR-06 | The application runs as a container image and behaves the same anywhere | Image published to GHCR and started with `docker compose` |
@@ -852,7 +852,144 @@ browser test fails the job, and so fails the workflow.
 
 They run one at a time, not in parallel. All three share one application and
 one database, and appointments are the thing they create, so parallel workers
-would compete for the same slots. Each run also books into a slot derived from
-the clock, so re-running the suite never clashes with what an earlier run left
-behind.
+would compete for the same slots. Each run also picks a slot of its own, so
+re-running the suite never clashes with what an earlier run left behind. My
+first attempt derived that slot from the clock, which was not enough: two runs
+in the same minute asked for the same slot and the second one failed against
+the bookings the first had left.
 
+
+## 7. Monitoring
+
+### 7.1 What I needed to watch
+
+Three things, taken from the non-functional requirements rather than invented
+for the sake of having graphs:
+
+- **NFR-01**, that a normal request finishes within two seconds. An average
+  hides this, so I needed the distribution and the share of requests inside the
+  target.
+- **NFR-02 and NFR-03**, that the application stays up and comes back by itself
+  when it falls over. That needs something watching from outside the container.
+- Something specific to this application. Request counts are the same for every
+  web application; appointments booked and refused are not.
+
+### 7.2 The tools I considered
+
+**Prometheus and Grafana.** Prometheus pulls metrics from an HTTP endpoint on a
+timer and stores them as time series. Grafana draws them. Spring Boot already
+speaks this through Micrometer, so the application side is an endpoint and a
+dependency.
+
+**The Elastic stack.** Elasticsearch, Logstash and Kibana, with Metricbeat for
+metrics. It is strongest on logs: full text search over everything the
+application wrote, which Prometheus cannot do at all.
+
+**A hosted service.** Datadog, New Relic or Grafana Cloud. No infrastructure to
+run, alerting and dashboards included, and agents that understand Spring Boot
+out of the box.
+
+### 7.3 Comparison
+
+| | Prometheus + Grafana | Elastic stack | Hosted service |
+| --- | --- | --- | --- |
+| Fits Micrometer | Native, one dependency | Needs Metricbeat or a shipper | Native, via an agent |
+| Runs in my compose file | Two containers | Three or four, and heavy | Nothing to run |
+| Memory on my laptop | Modest | Elasticsearch alone wants gigabytes | None |
+| Good at metrics | Yes | Adequate | Yes |
+| Good at logs | No | Yes, far better | Yes |
+| Cost | None | None | Free tier, then paid |
+| Works offline | Yes | Yes | No, needs an account and the internet |
+| Reproducible for a marker | Config files in the repository | Config files in the repository | They would need their own account |
+
+### 7.4 What I chose
+
+**Prometheus and Grafana.**
+
+The deciding one was reproducibility. Everything else in this project runs from
+`docker compose up` with the configuration in the repository, and a hosted
+service would have broken that: anyone wanting to see the dashboard would need
+an account and an API key I cannot commit. Two more containers keeps the whole
+project in one command.
+
+Elastic lost on weight rather than on quality. My runner, my database, my
+application and the browser tests already share one laptop, and Elasticsearch
+would have been the largest thing on it by some margin. The problem I set out to
+solve is metrics, not log search. If I needed to search logs this would be the
+other way round, and `docker compose logs` is enough at this size.
+
+What I am accepting is that Prometheus cannot answer questions about individual
+requests. It can tell me the 99th percentile got worse; it cannot tell me which
+request was slow. For that I would add tracing, which is out of scope here.
+
+### 7.5 The dashboard
+
+Start it with the monitoring profile. The application and the database still
+come up on their own without it, which is what the pipeline and the browser
+tests use:
+
+```
+APP_PORT=8081 DB_PORT=5433 docker compose --profile monitoring up -d
+```
+
+Grafana is on `http://localhost:3000` and the dashboard is provisioned, so there
+is nothing to import. Viewing is anonymous; signing in as `admin` / `admin` is
+only needed to change something. Prometheus is on `http://localhost:9090` and
+scrapes `/actuator/prometheus` every five seconds.
+
+Seven panels, each tied to something I said I would check:
+
+| Panel | Why it is there |
+| --- | --- |
+| Application up | NFR-02 and NFR-03. Goes red the moment a scrape fails |
+| Requests finishing inside 2 s | NFR-01, straight from the 2 s histogram bucket |
+| Error rate | Share of requests answered 4xx or 5xx |
+| Appointments booked | The application's own counter |
+| Request rate by outcome | Throughput, split by how requests ended |
+| Request duration | Median, 95th and 99th percentile, with the 2 s target marked |
+| Appointment outcomes | Booked, refused as a clash, and cancelled |
+
+The refusals panel is the one I find most useful. A spike there is the double
+booking rule firing, which is a business event rather than a technical one, and
+no generic monitoring agent would have known to show it.
+
+### 7.6 Proving the application recovers
+
+This is NFR-03, and getting it right took two attempts.
+
+My first plan was the obvious one, `docker kill hospital-app`, and the container
+never came back. Five minutes later it was still exited with `RestartCount=0`.
+I checked it on a throwaway container to be sure it was not something about my
+application:
+
+```
+docker run -d --restart unless-stopped --name t alpine sleep 3600
+docker kill t          # exits, and stays exited
+```
+
+Docker records an explicit kill as a manual stop, and `unless-stopped` means
+exactly that: it will not restart something a person stopped on purpose. The
+restart policy was never broken. My test was wrong, and the README said to run
+that test, which would have made the policy look broken to anyone who tried it.
+
+What actually demonstrates it is the application process dying on its own:
+
+```
+docker exec hospital-app kill -15 1
+```
+
+Signal 15 reaches the JVM, which shuts down, so the container exits by itself
+and the policy applies. Sending signal 9 instead does nothing at all, because
+the kernel will not deliver an unhandled signal to PID 1 from inside its own
+namespace.
+
+The dashboard showed it:
+
+```
+before      up=1  running/healthy/restarts=0
+  +5s       up=0  <- dashboard shows it down   running/starting/restarts=1
+  +10s      up=1  <- back on its own           running/healthy/restarts=1
+```
+
+Down and back inside ten seconds, without me doing anything, and visible on the
+dashboard rather than taken on trust.
