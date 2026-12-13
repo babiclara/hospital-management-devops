@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Something went wrong')}"></head>
+<body>
+<main class="page page-narrow">
+    <div class="form-card">
+        <h1 th:text="${status} == 403 ? 'Not your record'
+                   : (${status} == 404 ? 'Nothing here' : 'Something went wrong')">Error</h1>
+
+        <p class="lede" th:switch="${status}">
+            <span th:case="403">You are signed in, but this belongs to someone else.</span>
+            <span th:case="404">That address does not match anything in the system.</span>
+            <span th:case="*">The application could not finish that request.</span>
+        </p>
+
+        <p class="muted-line">
+            <span th:text="'HTTP ' + ${status}">HTTP 500</span>
+            <span th:if="${error}" th:text="' — ' + ${error}"></span>
+        </p>
+
+        <div class="actions">
+            <a class="button-link" th:href="@{/}">Back to the start</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>
