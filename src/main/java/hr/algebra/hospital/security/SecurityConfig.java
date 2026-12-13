@@ -24,6 +24,7 @@ public class SecurityConfig {
                 // Docker's healthcheck has to reach these before anyone logs in.
                 .requestMatchers("/actuator/health/**", "/actuator/prometheus").permitAll()
                 .requestMatchers("/doctors/**").hasRole("ADMIN")
+                .requestMatchers("/users/**").hasRole("ADMIN")
                 .requestMatchers("/patients/**").hasAnyRole("RECEPTIONIST", "ADMIN", "DOCTOR")
                 .requestMatchers("/appointments/**").hasAnyRole("RECEPTIONIST", "ADMIN", "DOCTOR")
                 // The export is a doctor's own records, so an administrator has none.

@@ -22,6 +22,8 @@
            sec:authorize="hasAnyRole('DOCTOR','ADMIN')">Records</a>
         <a th:href="@{/doctors}" th:classappend="${active} == 'doctors' ? 'active'"
            sec:authorize="hasRole('ADMIN')">Doctors</a>
+        <a th:href="@{/users}" th:classappend="${active} == 'users' ? 'active'"
+           sec:authorize="hasRole('ADMIN')">Users</a>
     </nav>
     <span class="spacer"></span>
     <span class="who">

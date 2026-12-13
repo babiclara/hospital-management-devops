@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Users')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('users')}"></header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>Users</h1>
+            <p class="lede">Who can sign in, and as what.</p>
+        </div>
+        <a class="button-link" th:href="@{/users/new}">Add user</a>
+    </div>
+
+    <div th:if="${flash}" class="alert alert-success" role="status" th:text="${flash}"></div>
+    <div th:if="${problem}" class="alert alert-error" role="alert" th:text="${problem}"></div>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Username</th>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th class="right"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${users}" th:data-user-id="${u.id}" th:classappend="${u.active} ? '' : 'inactive'">
+                <td>
+                    <strong th:text="${u.username}">username</strong>
+                    <span class="tag" th:if="${u.username} == ${me}">you</span>
+                </td>
+                <td th:text="${u.fullName}">name</td>
+                <td th:text="${#strings.capitalize(#strings.toLowerCase(u.role))}">role</td>
+                <td>
+                    <span class="pill" th:classappend="${u.active} ? 'pill-completed' : 'pill-quiet'"
+                          th:text="${u.active} ? 'Active' : 'Disabled'">status</span>
+                </td>
+                <td class="right">
+                    <div class="row-actions">
+                        <a th:href="@{/users/{id}/edit(id=${u.id})}">Edit</a>
+                        <form th:action="@{/users/{id}/active(id=${u.id})}" method="post" class="inline"
+                              th:unless="${u.username} == ${me}">
+                            <input type="hidden" name="active" th:value="${!u.active}">
+                            <button type="submit" class="link"
+                                    th:classappend="${u.active} ? 'danger'"
+                                    th:text="${u.active} ? 'Disable' : 'Enable'">toggle</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
