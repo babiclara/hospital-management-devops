@@ -820,3 +820,39 @@ will need to install Node as well as the JDK. Selenium in Java would have
 avoided that. I think it is worth it, because the problems Selenium would bring
 are the ones that waste time on every run, and one extra install step is paid
 once in the workflow file.
+### 6.5 The browser tests
+
+They live in `e2e/` and run with Playwright against a running application.
+Three tests, one per requirement they cover:
+
+| Test | Covers |
+| --- | --- |
+| A receptionist signs in and books a visit | FR-13 |
+| The same doctor cannot be booked twice in one slot | FR-14 |
+| A doctor writes up a visit and exports the CSV | FR-22 |
+
+The export test writes a note containing a comma and a quotation mark, then
+asserts the downloaded file escapes both, which is the part a unit test on the
+service cannot prove end to end.
+
+To run them against a local stack:
+
+```
+APP_PORT=8081 DB_PORT=5433 docker compose up -d
+cd e2e && npm ci && npx playwright install chromium
+E2E_BASE_URL=http://localhost:8081 npx playwright test
+```
+
+In the pipeline they are a separate `e2e` job in the delivery workflow. It runs
+after the image is pushed and pulls that exact image back down by its
+`sha-` tag, so the tests exercise the artifact that was published rather than a
+fresh local build. The HTML report, any failure screenshots, videos and traces,
+and the application log are uploaded as an artifact on every run. A failing
+browser test fails the job, and so fails the workflow.
+
+They run one at a time, not in parallel. All three share one application and
+one database, and appointments are the thing they create, so parallel workers
+would compete for the same slots. Each run also books into a slot derived from
+the clock, so re-running the suite never clashes with what an earlier run left
+behind.
+
