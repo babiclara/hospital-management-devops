@@ -15,15 +15,17 @@ export async function signIn(page: Page, who: keyof typeof accounts) {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Welcome');
 }
 
-// A slot no earlier run has used, so a re-run never clashes with its own history.
+// Picked once per run, so two runs never book the same slot. Deriving it from
+// the clock was not enough: two runs in the same minute produced the same slot
+// and the second one failed against the bookings the first had left behind.
+const runOffsetMinutes = Math.floor(Math.random() * 500_000);
+
+// A slot this run owns. The same offset always gives the same slot, which is
+// what lets the double booking test ask for one slot twice on purpose.
 export function freeSlot(offsetMinutes = 0): string {
   const when = new Date();
-  when.setFullYear(when.getFullYear() + 1);
-  when.setSeconds(0, 0);
-  when.setMinutes(0);
-  const minutesSinceEpoch = Math.floor(Date.now() / 60_000) % 600;
-  when.setHours(8, 0);
-  when.setMinutes(minutesSinceEpoch + offsetMinutes);
+  when.setHours(8, 0, 0, 0);
+  when.setMinutes(when.getMinutes() + runOffsetMinutes + offsetMinutes);
   return toLocalInput(when);
 }
 
