@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${user.id} == null ? 'Add user' : 'Edit user')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('users')}"></header>
+
+<main class="page page-narrow">
+    <a class="back" th:href="@{/users}">&larr; Back to users</a>
+
+    <div class="page-head">
+        <div>
+            <h1 th:text="${user.id} == null ? 'Add user' : 'Edit user'">Add user</h1>
+            <p class="lede" th:text="${user.id} == null
+                    ? 'The password is set once here and only the hash is stored.'
+                    : 'Leave the password blank to keep the current one.'">hint</p>
+        </div>
+    </div>
+
+    <form class="form-card"
+          th:action="${user.id} == null ? @{/users} : @{/users/{id}(id=${user.id})}"
+          th:object="${user}" method="post" novalidate>
+
+        <div class="alert alert-error" role="alert"
+             th:if="${#fields.hasGlobalErrors()}">
+            <p th:each="e : ${#fields.globalErrors()}" th:text="${e}">error</p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('username')} ? 'has-error'">
+            <label for="username">Username</label>
+            <input type="text" id="username" th:field="*{username}"
+                   th:readonly="${user.id} != null" autocomplete="off">
+            <p class="error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('fullName')} ? 'has-error'">
+            <label for="fullName">Full name</label>
+            <input type="text" id="fullName" th:field="*{fullName}">
+            <p class="error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('role')} ? 'has-error'">
+            <label for="role">Role</label>
+            <select id="role" th:field="*{role}">
+                <option value="">Choose a role</option>
+                <option th:each="r : ${roles}" th:value="${r}"
+                        th:text="${#strings.capitalize(#strings.toLowerCase(r))}">role</option>
+            </select>
+            <p class="error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></p>
+        </div>
+
+        <div class="field" th:classappend="${#fields.hasErrors('password')} ? 'has-error'">
+            <label for="password" th:text="${user.id} == null ? 'Password' : 'New password'">Password</label>
+            <input type="password" id="password" th:field="*{password}" autocomplete="new-password">
+            <p class="error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+        </div>
+
+        <div class="actions">
+            <button type="submit">Save</button>
+            <a class="cancel" th:href="@{/users}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

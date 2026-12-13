@@ -28,10 +28,12 @@ class RoleAccessTest extends IntegrationTestBase {
         mvc.perform(get("/records/new")).andExpect(status().isForbidden());
         mvc.perform(get("/records/export")).andExpect(status().isForbidden());
         mvc.perform(get("/doctors")).andExpect(status().isForbidden());
+        mvc.perform(get("/users")).andExpect(status().isForbidden());
 
         mvc.perform(get("/"))
            .andExpect(content().string(not(containsString("/records"))))
-           .andExpect(content().string(not(containsString("/doctors"))));
+           .andExpect(content().string(not(containsString("/doctors"))))
+           .andExpect(content().string(not(containsString("/users"))));
     }
 
     @Test
@@ -46,10 +48,12 @@ class RoleAccessTest extends IntegrationTestBase {
 
         mvc.perform(get("/doctors")).andExpect(status().isForbidden());
         mvc.perform(get("/doctors/new")).andExpect(status().isForbidden());
+        mvc.perform(get("/users")).andExpect(status().isForbidden());
 
         mvc.perform(get("/"))
            .andExpect(content().string(containsString("/records")))
-           .andExpect(content().string(not(containsString("/doctors"))));
+           .andExpect(content().string(not(containsString("/doctors"))))
+           .andExpect(content().string(not(containsString("/users"))));
     }
 
     @Test
@@ -61,12 +65,15 @@ class RoleAccessTest extends IntegrationTestBase {
         mvc.perform(get("/records")).andExpect(status().isOk());
         mvc.perform(get("/doctors")).andExpect(status().isOk());
         mvc.perform(get("/doctors/new")).andExpect(status().isOk());
+        mvc.perform(get("/users")).andExpect(status().isOk());
+        mvc.perform(get("/users/new")).andExpect(status().isOk());
 
         // The export is a doctor's own records, and an administrator has none.
         mvc.perform(get("/records/export")).andExpect(status().isForbidden());
 
         mvc.perform(get("/"))
-           .andExpect(content().string(containsString("/doctors")));
+           .andExpect(content().string(containsString("/doctors")))
+           .andExpect(content().string(containsString("/users")));
     }
 
     @Test
@@ -75,5 +82,6 @@ class RoleAccessTest extends IntegrationTestBase {
         mvc.perform(get("/patients")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/records")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/doctors")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/users")).andExpect(status().is3xxRedirection());
     }
 }

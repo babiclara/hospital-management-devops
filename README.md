@@ -672,9 +672,17 @@ repository:
 | `dr.horvat` | `doctor123` | Doctor |
 | `dr.kovac` | `doctor123` | Doctor |
 
-Signing in as each one shows FR-25 and FR-26 working: the receptionist has no Doctors link
-in the navigation, and going to `/doctors` by hand gives a 403 rather than the
-page.
+Signing in as each one shows FR-25 and FR-26 working: the receptionist has no
+Doctors or Users link in the navigation, and going to `/doctors` by hand gives a
+403 rather than the page. The administrator has both, and can add an account
+from Users that the new person can immediately sign in with.
+
+These four are only the starting point. An administrator adds, edits and
+disables accounts from the Users screen, so nobody has to touch the database to
+let a new member of staff in. Disabling keeps the record and stops the sign-in,
+which is the same shape as deactivating a patient or a doctor. An administrator
+cannot disable or demote the account they are signed in with, because locking
+yourself out of your own system is not a thing the application should help with.
 
 On a real environment the remaining steps would be a reverse proxy in front for
 TLS, the database password supplied as a secret rather than a default, and a
