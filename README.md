@@ -10,8 +10,11 @@ from there it is built, tested, packaged, published and monitored automatically.
 The application itself is kept simple on purpose. The pipeline is the part this
 project is really about.
 
-**Technology:** Java 25, Spring Boot 4.1.2, Thymeleaf, Spring Data JPA,
-PostgreSQL 17, Flyway, Maven.
+**Application:** Java 25, Spring Boot 4.1.2, Thymeleaf, Spring Data JPA,
+Spring Security, PostgreSQL 17, Flyway, Maven.
+
+**Pipeline:** GitHub Issues, Projects, Actions on a self-hosted runner, GHCR,
+Docker Compose, JUnit 5 with Testcontainers, Playwright, Prometheus, Grafana.
 
 ---
 
@@ -156,7 +159,9 @@ reading data and changing it, because those need different tests.
 | **E8 Documentation** | T-21 Project documentation in the README | the written analysis |
 
 That is 21 tasks covering 28 functional and 8 non-functional requirements. Each
-requirement is built by exactly one task. T-19 shows up against three of them a
+requirement is built by exactly one task. This is the decomposition as I wrote
+it at the start, and I have left it that way; one further task and three defects
+were added while building, and section 3.4 lists them. T-19 shows up against three of them a
 second time because it tests them rather than builds them. The four tasks in E7
 are the DevOps work that this project is actually marked on.
 
@@ -391,10 +396,32 @@ another in the GitHub interface. Opening any one of them shows the other two.
 
 ### 3.4 Current state
 
+Every task is Done except T-21, this section's own issue, which stays In
+Progress until the last paragraph is written.
+
 T-01 and T-02 were built before the board existed, as explained at the end of
-section 2.7, and their cards are in Done with a comment on each issue recording
-what was actually delivered. T-21 is in In Progress, because this section is the
-first part of it. Everything else is in Todo.
+section 2.7, and their cards carry a comment on each issue recording what was
+actually delivered.
+
+The board ended up holding 25 cards rather than the 21 tasks planned in section
+1.4. One task and three defects were added while building, each as its own
+issue with its own branch and pull request, exactly like a planned task:
+
+| Issue | What it was |
+|---|---|
+| T-22 (#31) | The home page was a placeholder, so I made it a real landing page |
+| #33 | The delivery check collided with my own containers on the shared runner |
+| #39 | The CI job timed out saving the Maven cache |
+| #42 | The write-up form offered appointments that already had a record |
+
+That is the part of the board I did not plan, and it is the part I would point
+at first. #33 and #39 came out of running the pipeline on my own laptop, and
+both are written up in section 5.7. #42 came out of the browser tests finding a
+real defect in the first week they existed, which is the argument for section 6
+made by the tests rather than by me.
+
+Every one of those followed the same route as a feature: issue, branch, pull
+request, pipeline, merge. Nothing was fixed directly on `main`.
 
 ---
 
@@ -630,6 +657,15 @@ needs a GitHub token with `read:packages`:
 echo $GITHUB_TOKEN | docker login ghcr.io -u babiclara --password-stdin
 ```
 
+The package is private, so this step is not optional for anyone pulling the
+published image, and an anonymous `docker pull` of it returns a 404 rather than
+a permission error, which reads like the image does not exist. If you are
+reading this without a token, skip steps 1 and 2. The compose file names the
+image but also carries `build: .`, so `docker compose up -d` builds it from the
+Dockerfile in the repository instead, and everything from step 3 on is the same.
+I checked that by cloning the repository into an empty directory and bringing it
+up with no registry credentials at all.
+
 **2. Choose the version.** Either the SHA tag for a specific build, or `latest`:
 
 ```
@@ -745,6 +781,28 @@ for anyone following the steps above, and the project name keeps the network and
 the volume separate as well. I tested it by starting the application on 8081 and
 then running the delivery check beside it: both came up, the check verified its
 own container on port 18080 and tore down only what it had created.
+
+**The runner's Maven cache stalled the build.** Both workflows used
+`actions/setup-java` with `cache: maven`, which saves `~/.m2` to the GitHub
+Actions cache when the job ends. On a hosted runner that is worth doing, because
+the machine is destroyed afterwards and the next job starts empty. On my laptop
+`~/.m2` is simply still there next time, so the cache was being uploaded for no
+reason at all, and uploading it took longer than the build. `Post Set up JDK 25`
+sat for seventeen minutes and the job hit its thirty minute timeout and was
+cancelled, with every real step already green. That was issue #39, and removing
+one line fixed it:
+
+| | Before | After |
+|---|---|---|
+| Typical CI run | 26–30 minutes, sometimes cancelled | under 3 minutes |
+
+**The runner is a process I have to remember to start.** It runs from a terminal
+on my laptop, so closing the terminal or letting the machine sleep takes it
+offline, and queued jobs sit as Abandoned rather than failing with a message
+that says why. I lost time to a run of `TaskAgentSessionExpiredException` that
+looked like a network fault and was fixed by restarting `./run.sh`. A hosted
+runner is always there; a self-hosted one is only as available as the machine
+under it.
 
 A GitHub hosted runner gets a clean machine for every job and this class of
 problem cannot happen there. On a self-hosted runner, anything touching ports,
@@ -1001,3 +1059,35 @@ before      up=1  running/healthy/restarts=0
 
 Down and back inside ten seconds, without me doing anything, and visible on the
 dashboard rather than taken on trust.
+
+---
+
+## 8. Where the project ended up
+
+Twenty-two tasks, three defects, twenty-one merged pull requests. The pull
+requests are numbered from 22 because the first twenty-one numbers in the
+repository are the planned task issues themselves.
+
+Every change in this repository went the same way round: an issue first, then a
+branch named after it, then a pull request that closes it, then a pipeline that
+had to pass before `main` would take it. `main` is protected, so that is not a
+convention I kept to out of discipline, it is the only route in. The three
+defects took that route too.
+
+What runs without me on a merge to `main`:
+
+| | |
+|---|---|
+| 84 JUnit tests | 16 classes, integration tests on a real PostgreSQL through Testcontainers |
+| 3 Playwright tests | against the published image, not a local build |
+| An image on GHCR | tagged with the version, the commit SHA and `latest` |
+| A start-up check | the published image is pulled, started and waited on until healthy |
+| A dashboard | seven panels on Prometheus data, provisioned from files in the repository |
+
+The parts I would fix first are in section 5.7, and they are all consequences of
+one decision: the runner is my own laptop. That decision is also what made the
+project worth writing up, because a hosted runner would have hidden every
+problem in it.
+
+The application is still a small administrative web application, and that was
+always the point. What is around it is the work.
