@@ -558,3 +558,9 @@ body.centered {
 
 button.link.danger { color: var(--danger); }
 button.link.danger:hover { background: var(--danger-surface); }
+
+.muted-line {
+    color: var(--muted);
+    font-size: .9rem;
+    margin: 0 0 1.25rem;
+}
